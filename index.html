@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Tapd — NFC Card Setup</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0F0F0F;
+  --surface: #1A1A1A;
+  --surface2: #222222;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --red: #E63946;
+  --gold: #C9A84C;
+  --white: #F5F5F0;
+  --muted: #888882;
+  --green: #4CAF82;
+  --font: 'Sora', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+
+html, body {
+  min-height: 100vh;
+  background: var(--bg);
+  font-family: var(--font);
+  color: var(--white);
+}
+
+/* ── SHARED ── */
+.page { display: none; }
+.page.active { display: block; }
+
+.container { max-width: 520px; margin: 0 auto; padding: 0 1.25rem; }
+
+.top-bar {
+  padding: 1.25rem 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.logo {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+
+.logo span { color: var(--red); }
+
+.step-indicator {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+  letter-spacing: 0.05em;
+}
+
+/* ── FORM PAGE ── */
+.form-hero { margin-bottom: 2rem; }
+
+.form-hero h1 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+}
+
+.form-hero p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.form-section { margin-bottom: 1.75rem; }
+
+.section-title {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.85rem;
+}
+
+.field { margin-bottom: 0.85rem; }
+
+.field label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 5px;
+  letter-spacing: 0.03em;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  font-size: 14px;
+  font-family: var(--font);
+  color: var(--white);
+  outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--border2);
+}
+
+.field input::placeholder,
+.field textarea::placeholder { color: var(--muted); opacity: 0.6; }
+
+.field select option { background: #1A1A1A; color: var(--white); }
+
+.field textarea { min-height: 80px; resize: vertical; }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.social-field {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+
+.social-field:focus-within { border-color: var(--border2); }
+
+.social-prefix {
+  padding: 0.7rem 0.75rem;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  background: var(--surface2);
+  border-right: 0.5px solid var(--border);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.social-field input {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.7rem 0.75rem;
+  flex: 1;
+}
+
+.social-field input:focus { border: none; }
+
+.colour-grid {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.colour-opt {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.15s, transform 0.1s;
+  position: relative;
+}
+
+.colour-opt.selected { border-color: var(--white); transform: scale(1.15); }
+.colour-opt.selected::after {
+  content: '✓';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: white;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 0.9rem;
+  background: var(--red);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: var(--font);
+  cursor: pointer;
+  letter-spacing: 0.03em;
+  transition: background 0.15s, transform 0.1s;
+  margin-bottom: 2.5rem;
+}
+
+.submit-btn:hover { background: #CC2030; }
+.submit-btn:active { transform: scale(0.98); }
+.submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ── PREVIEW / LOADING PAGE ── */
+.loading-wrap {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--border);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1.5rem;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-wrap h2 { font-size: 20px; font-weight: 500; margin-bottom: 0.5rem; }
+.loading-wrap p { font-size: 13px; color: var(--muted); }
+
+/* ── CARD PAGE (GENERATED RESULT) ── */
+.card-page {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.card-accent-top {
+  height: 3px;
+  width: 100%;
+}
+
+.card-inner {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 1.25rem 3rem;
+}
+
+.card-header { padding: 1.5rem 0 0; margin-bottom: 1.75rem; }
+
+.card-brand {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-brand::before {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 1px;
+  background: var(--gold);
+}
+
+.avatar-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.12);
+  padding: 3px;
+  margin-bottom: 1.1rem;
+}
+
+.avatar-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.card-name {
+  font-size: 34px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--white);
+  margin-bottom: 0.3rem;
+  font-family: 'Sora', sans-serif;
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.card-company {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+.card-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 1.5rem 0;
+}
+
+.save-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0.85rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  margin-bottom: 1.5rem;
+  text-decoration: none;
+  color: var(--bg);
+}
+
+.save-btn:active { transform: scale(0.98); }
+
+.contact-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 1.5rem; }
+
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0.7rem 0.9rem;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--white);
+  transition: background 0.15s;
+  font-size: 13px;
+}
+
+.contact-item:hover { background: var(--surface2); }
+
+.contact-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.contact-meta { flex: 1; }
+.contact-label { font-size: 10px; color: var(--muted); margin-bottom: 1px; }
+.contact-value { font-size: 13px; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.social-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.social-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0.7rem 0.3rem;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  transition: all 0.15s;
+}
+
+.social-btn:hover { background: var(--surface2); color: var(--white); }
+.social-btn svg { width: 18px; height: 18px; stroke: currentColor; }
+
+.bio-block {
+  padding: 1rem;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 6px;
+  border-left: 2px solid var(--gold);
+  margin-bottom: 1.5rem;
+  font-size: 13px;
+  color: rgba(245,245,240,0.65);
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 2rem; }
+
+.tag {
+  padding: 4px 11px;
+  border: 0.5px solid var(--border);
+  border-radius: 2px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1rem;
+  border-top: 0.5px solid var(--border);
+}
+
+.nfc-pulse {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.ssl-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ssl-badge svg { width: 11px; height: 11px; stroke: var(--green); }
+
+/* ── EDIT OVERLAY ── */
+.edit-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--surface2);
+  border-top: 0.5px solid var(--border);
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 100;
+}
+
+.edit-bar-label { font-size: 12px; color: var(--muted); }
+
+.edit-btns { display: flex; gap: 8px; }
+
+.btn-sm {
+  padding: 6px 16px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font);
+  cursor: pointer;
+  border: 0.5px solid var(--border2);
+  background: transparent;
+  color: var(--white);
+  transition: background 0.15s;
+}
+
+.btn-sm:hover { background: var(--surface); }
+
+.btn-sm.primary {
+  background: var(--red);
+  border-color: var(--red);
+  color: white;
+}
+
+.btn-sm.primary:hover { background: #CC2030; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 5rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--surface2);
+  border: 0.5px solid var(--border);
+  border-radius: 6px;
+  padding: 0.6rem 1.1rem;
+  font-size: 12px;
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: transform 0.3s ease;
+  z-index: 200;
+  white-space: nowrap;
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast svg { width: 13px; height: 13px; stroke: var(--green); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in { animation: fadeUp 0.5s ease both; }
+.delay-1 { animation-delay: 0.1s; }
+.delay-2 { animation-delay: 0.2s; }
+.delay-3 { animation-delay: 0.3s; }
+.delay-4 { animation-delay: 0.4s; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     PAGE 1 — INTAKE FORM
+════════════════════════════════════════════ -->
+<div id="page-form" class="page active">
+<div class="container">
+  <div class="top-bar">
+    <div class="logo">tap<span>d</span></div>
+    <div class="step-indicator">STEP 1 OF 2</div>
+  </div>
+
+  <div class="form-hero">
+    <h1>Set up your<br>NFC smart card</h1>
+    <p>Fill in your details below. Your personalised landing page will be generated instantly — no waiting, no back-and-forth.</p>
+  </div>
+
+  <div class="form-section">
+    <div class="section-title">Personal details</div>
+    <div class="field-row">
+      <div class="field">
+        <label>First name *</label>
+        <input id="firstName" type="text" placeholder="Alex" required>
+      </div>
+      <div class="field">
+        <label>Last name *</label>
+        <input id="lastName" type="text" placeholder="Chen" required>
+      </div>
+    </div>
+    <div class="field">
+      <label>Job title *</label>
+      <input id="jobTitle" type="text" placeholder="e.g. Premier Relationship Manager">
+    </div>
+    <div class="field">
+      <label>Company / Organisation *</label>
+      <input id="company" type="text" placeholder="e.g. OCBC Bank">
+    </div>
+    <div class="field">
+      <label>Short bio (optional)</label>
+      <textarea id="bio" placeholder="e.g. 8 years in banking, specialising in wealth management and corporate solutions..."></textarea>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-title">Contact information</div>
+    <div class="field">
+      <label>Mobile number *</label>
+      <input id="phone" type="tel" placeholder="+65 9123 4567">
+    </div>
+    <div class="field">
+      <label>Work email *</label>
+      <input id="email" type="email" placeholder="alex@company.com">
+    </div>
+    <div class="field">
+      <label>Office address (optional)</label>
+      <input id="address" type="text" placeholder="e.g. 65 Chulia Street, OCBC Centre">
+    </div>
+    <div class="field">
+      <label>Calendly / booking link (optional)</label>
+      <input id="calendly" type="url" placeholder="https://calendly.com/yourname">
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-title">Social media</div>
+    <div class="field">
+      <label>LinkedIn</label>
+      <div class="social-field">
+        <span class="social-prefix">linkedin.com/in/</span>
+        <input id="linkedin" type="text" placeholder="yourname">
+      </div>
+    </div>
+    <div class="field">
+      <label>Instagram</label>
+      <div class="social-field">
+        <span class="social-prefix">instagram.com/</span>
+        <input id="instagram" type="text" placeholder="yourhandle">
+      </div>
+    </div>
+    <div class="field">
+      <label>WhatsApp number</label>
+      <div class="social-field">
+        <span class="social-prefix">wa.me/</span>
+        <input id="whatsapp" type="text" placeholder="6591234567">
+      </div>
+    </div>
+    <div class="field">
+      <label>Website (optional)</label>
+      <input id="website" type="url" placeholder="https://yourwebsite.com">
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-title">Specialisations / tags (optional)</div>
+    <div class="field">
+      <input id="tags" type="text" placeholder="e.g. Wealth Management, Corporate Loans, Trade Finance">
+      <small style="font-size:11px;color:var(--muted);margin-top:4px;display:block">Separate with commas</small>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-title">Card accent colour</div>
+    <div class="colour-grid" id="colourGrid">
+      <div class="colour-opt selected" data-colour="#E63946" style="background:#E63946" title="Tapd Red"></div>
+      <div class="colour-opt" data-colour="#C9A84C" style="background:#C9A84C" title="Gold"></div>
+      <div class="colour-opt" data-colour="#0D9488" style="background:#0D9488" title="Teal"></div>
+      <div class="colour-opt" data-colour="#4361EE" style="background:#4361EE" title="Blue"></div>
+      <div class="colour-opt" data-colour="#7B2FBE" style="background:#7B2FBE" title="Purple"></div>
+      <div class="colour-opt" data-colour="#2D8B57" style="background:#2D8B57" title="Green"></div>
+      <div class="colour-opt" data-colour="#E76F51" style="background:#E76F51" title="Coral"></div>
+      <div class="colour-opt" data-colour="#888882" style="background:#888882" title="Slate"></div>
+    </div>
+  </div>
+
+  <button class="submit-btn" id="submitBtn" onclick="handleSubmit()">
+    Generate my card →
+  </button>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     PAGE 2 — LOADING
+════════════════════════════════════════════ -->
+<div id="page-loading" class="page">
+  <div class="loading-wrap">
+    <div class="spinner"></div>
+    <h2 id="loadingMsg">Building your card...</h2>
+    <p id="loadingSub">This takes just a moment</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     PAGE 3 — GENERATED CARD
+════════════════════════════════════════════ -->
+<div id="page-card" class="page">
+  <div class="card-page">
+    <div id="cardAccent" class="card-accent-top"></div>
+    <div class="card-inner">
+      <div class="card-header fade-in">
+        <div id="cardBrand" class="card-brand"></div>
+        <div class="avatar-wrap fade-in delay-1">
+          <div id="cardAvatar" class="avatar-inner"></div>
+        </div>
+        <h1 id="cardName" class="card-name fade-in delay-1"></h1>
+        <p id="cardTitle" class="card-title fade-in delay-1"></p>
+        <p id="cardCompany" class="card-company fade-in delay-2"></p>
+      </div>
+
+      <div class="card-divider fade-in delay-2"></div>
+
+      <a href="#" id="saveBtn" class="save-btn fade-in delay-2" onclick="saveContact(event)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Save contact
+      </a>
+
+      <div id="contactList" class="contact-list fade-in delay-2"></div>
+
+      <div id="socialRow" class="social-row fade-in delay-3"></div>
+
+      <div id="bioBlock" class="bio-block fade-in delay-3"></div>
+
+      <div id="tagsRow" class="tags fade-in delay-4"></div>
+
+      <div class="card-footer fade-in delay-4">
+        <div class="nfc-pulse">
+          <div class="pulse-dot"></div>
+          NFC enabled
+        </div>
+        <div class="ssl-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          SSL secured
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="edit-bar">
+    <span class="edit-bar-label">Preview — tapd.sg/your-id</span>
+    <div class="edit-btns">
+      <button class="btn-sm" onclick="showPage('page-form')">Edit</button>
+      <button class="btn-sm primary" onclick="copyLink()">Copy link</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastMsg">Contact saved</span>
+</div>
+
+<script>
+let selectedColour = '#E63946';
+let cardData = {};
+
+// Colour picker
+document.querySelectorAll('.colour-opt').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('.colour-opt').forEach(o => o.classList.remove('selected'));
+    opt.classList.add('selected');
+    selectedColour = opt.dataset.colour;
+  });
+});
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function getVal(id) {
+  return (document.getElementById(id)?.value || '').trim();
+}
+
+function getInitials(first, last) {
+  return ((first[0] || '') + (last[0] || '')).toUpperCase();
+}
+
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `${r},${g},${b}`;
+}
+
+async function handleSubmit() {
+  const firstName = getVal('firstName');
+  const lastName  = getVal('lastName');
+  const jobTitle  = getVal('jobTitle');
+  const company   = getVal('company');
+  const phone     = getVal('phone');
+  const email     = getVal('email');
+
+  if (!firstName || !lastName || !jobTitle || !company || !phone || !email) {
+    showToast('Please fill in all required fields');
+    return;
+  }
+
+  cardData = {
+    firstName, lastName,
+    jobTitle, company,
+    bio: getVal('bio'),
+    phone, email,
+    address: getVal('address'),
+    calendly: getVal('calendly'),
+    linkedin: getVal('linkedin'),
+    instagram: getVal('instagram'),
+    whatsapp: getVal('whatsapp'),
+    website: getVal('website'),
+    tags: getVal('tags'),
+    colour: selectedColour,
+  };
+
+  showPage('page-loading');
+
+  const msgs = [
+    ['Generating your card...', 'Crafting your layout'],
+    ['Adding your details...', 'Personalising every element'],
+    ['Setting up contact links...', 'Almost ready'],
+    ['Your card is ready!', 'Loading preview...']
+  ];
+
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i < msgs.length) {
+      document.getElementById('loadingMsg').textContent = msgs[i][0];
+      document.getElementById('loadingSub').textContent = msgs[i][1];
+      i++;
+    }
+  }, 600);
+
+  await generateCard(cardData);
+  clearInterval(interval);
+  showPage('page-card');
+}
+
+async function generateCard(data) {
+  await new Promise(r => setTimeout(r, 2600));
+
+  const accentRgb = hexToRgb(data.colour);
+  document.getElementById('cardAccent').style.background = data.colour;
+
+  document.getElementById('cardBrand').textContent = data.company;
+
+  const avatar = document.getElementById('cardAvatar');
+  avatar.style.background = `rgba(${accentRgb}, 0.15)`;
+  avatar.style.border = `1px solid rgba(${accentRgb}, 0.3)`;
+  avatar.style.color = data.colour;
+  avatar.textContent = getInitials(data.firstName, data.lastName);
+
+  document.getElementById('cardName').textContent = data.firstName + ' ' + data.lastName;
+
+  const titleEl = document.getElementById('cardTitle');
+  titleEl.textContent = data.jobTitle;
+  titleEl.style.color = data.colour;
+
+  document.getElementById('cardCompany').textContent = data.company + ' · Singapore';
+
+  const saveBtn = document.getElementById('saveBtn');
+  saveBtn.style.background = data.colour;
+  saveBtn.style.color = '#fff';
+
+  // Contact list
+  const contactList = document.getElementById('contactList');
+  contactList.innerHTML = '';
+  const contacts = [
+    { icon: '📞', label: 'Mobile', value: data.phone, href: `tel:${data.phone}` },
+    { icon: '✉️', label: 'Email', value: data.email, href: `mailto:${data.email}` },
+  ];
+  if (data.address) contacts.push({ icon: '📍', label: 'Office', value: data.address, href: `https://maps.google.com/?q=${encodeURIComponent(data.address)}` });
+  if (data.calendly) contacts.push({ icon: '📅', label: 'Book a meeting', value: 'Schedule via Calendly', href: data.calendly });
+
+  contacts.forEach(c => {
+    const a = document.createElement('a');
+    a.href = c.href;
+    a.className = 'contact-item';
+    a.target = '_blank';
+    a.innerHTML = `
+      <div class="contact-icon" style="background:rgba(${accentRgb},0.12);border:0.5px solid rgba(${accentRgb},0.25)">${c.icon}</div>
+      <div class="contact-meta">
+        <div class="contact-label">${c.label}</div>
+        <div class="contact-value">${c.value}</div>
+      </div>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#888882" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+    `;
+    contactList.appendChild(a);
+  });
+
+  // Social row
+  const socialRow = document.getElementById('socialRow');
+  socialRow.innerHTML = '';
+  const socials = [
+    { label: 'LinkedIn', url: data.linkedin ? `https://linkedin.com/in/${data.linkedin}` : null, svg: `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>` },
+    { label: 'Instagram', url: data.instagram ? `https://instagram.com/${data.instagram}` : null, svg: `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>` },
+    { label: 'WhatsApp', url: data.whatsapp ? `https://wa.me/${data.whatsapp}` : null, svg: `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>` },
+    { label: 'Website', url: data.website || null, svg: `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>` },
+  ];
+
+  socials.forEach(s => {
+    if (!s.url) return;
+    const a = document.createElement('a');
+    a.href = s.url;
+    a.className = 'social-btn';
+    a.target = '_blank';
+    a.innerHTML = s.svg + `<span>${s.label}</span>`;
+    socialRow.appendChild(a);
+  });
+
+  // Bio
+  const bioBlock = document.getElementById('bioBlock');
+  if (data.bio) {
+    bioBlock.textContent = data.bio;
+    bioBlock.style.borderLeftColor = data.colour;
+    bioBlock.style.display = 'block';
+  } else {
+    bioBlock.style.display = 'none';
+  }
+
+  // Tags
+  const tagsRow = document.getElementById('tagsRow');
+  tagsRow.innerHTML = '';
+  if (data.tags) {
+    data.tags.split(',').forEach(tag => {
+      const span = document.createElement('span');
+      span.className = 'tag';
+      span.textContent = tag.trim();
+      span.style.borderColor = `rgba(${accentRgb}, 0.3)`;
+      span.style.color = data.colour;
+      tagsRow.appendChild(span);
+    });
+  }
+}
+
+function saveContact(e) {
+  e.preventDefault();
+  const d = cardData;
+  const vcard = [
+    'BEGIN:VCARD', 'VERSION:3.0',
+    `FN:${d.firstName} ${d.lastName}`,
+    `N:${d.lastName};${d.firstName};;;`,
+    `ORG:${d.company}`,
+    `TITLE:${d.jobTitle}`,
+    `TEL;TYPE=CELL:${d.phone}`,
+    `EMAIL:${d.email}`,
+    d.address ? `ADR;TYPE=WORK:;;${d.address};;;;` : '',
+    d.linkedin ? `URL:https://linkedin.com/in/${d.linkedin}` : '',
+    d.website ? `URL:${d.website}` : '',
+    'END:VCARD'
+  ].filter(Boolean).join('\n');
+
+  const blob = new Blob([vcard], { type: 'text/vcard' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${d.firstName}_${d.lastName}.vcf`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Contact saved to your phone');
+}
+
+function copyLink() {
+  const url = window.location.href;
+  navigator.clipboard?.writeText(url).then(() => showToast('Link copied!'))
+    .catch(() => showToast('Copy the URL from your browser'));
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
